@@ -2,227 +2,167 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Room Chess</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111318">
+<title>Checkmate — Play chess your way</title>
 <style>
-  :root{--bg:#e9eef0;--ink:#17323a;--light:#dfe8e6;--dark:#4f7f7a;--mark:#f2c14e;--panel:#fff;color-scheme:light}
-  @media (prefers-color-scheme:dark){:root{--bg:#10242a;--ink:#e4eff0;--panel:#1a343c;color-scheme:dark}}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-  main{max-width:520px;margin:auto;padding:20px 14px}
-  h1{font:700 2rem Georgia,serif;margin:0 0 12px}
-  .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-  button,input{font:inherit;padding:9px 14px;border-radius:6px;border:2px solid var(--dark);background:var(--panel);color:var(--ink)}
-  button{cursor:pointer}
-  button:disabled{opacity:.5;cursor:default}
-  input{width:10ch;flex:1;text-transform:uppercase;letter-spacing:.15em}
-  #code{font:700 1.5rem ui-monospace,monospace;letter-spacing:.2em;align-self:center}
-  #board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:4px solid var(--ink);container-type:inline-size}
-  .sq{padding:0;border:0;border-radius:0;background:var(--light);font-size:10cqw;line-height:1;min-width:0;min-height:0;overflow:hidden}
-  .sq.d{background:var(--dark)}
-  .sq.last{box-shadow:inset 0 0 0 100px #f2c14e66}
-  .sq.sel{box-shadow:inset 0 0 0 4px var(--mark)}
-  .sq.can{background-image:radial-gradient(circle,#f2c14e 22%,transparent 24%)}
-  .w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 1px #000}
-  .b{color:#111;text-shadow:0 0 2px #fff8}
-  [hidden]{display:none!important}
+:root{color-scheme:dark;--bg:#101216;--panel:#191c22;--panel2:#22262e;--ink:#f4f2ed;--muted:#9da3ad;--line:#303640;--accent:#d8b56d;--accent2:#f0d79f;--sq1:#e8dfca;--sq2:#77917e;--good:#6ac39b;--danger:#ed8585;--shadow:0 18px 60px #0005}
+:root[data-theme="light"]{color-scheme:light;--bg:#f1f2ee;--panel:#fff;--panel2:#f4f5f1;--ink:#20251f;--muted:#687168;--line:#dfe3da;--accent:#87662e;--accent2:#a27a3c;--sq1:#f0e7d4;--sq2:#88a18b;--shadow:0 18px 60px #26301a12}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.app{max-width:1220px;margin:auto;padding:0 24px 48px}.topbar{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:18px}.brand{display:flex;align-items:center;gap:11px;font-weight:850;letter-spacing:.13em;font-size:18px}.brandmark{width:35px;height:35px;border-radius:11px;background:var(--accent);color:#171717;display:grid;place-items:center;font-size:23px}.nav{display:flex;gap:6px}.nav button,.iconbtn{background:transparent;border:0;color:var(--muted);padding:10px 13px;border-radius:10px}.nav button.active,.nav button:hover,.iconbtn:hover{background:var(--panel2);color:var(--ink)}.top-actions{display:flex;gap:9px;align-items:center}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:11px 16px;border-radius:10px;font-weight:650;transition:.16s}.btn:hover{transform:translateY(-1px);border-color:var(--accent)}.btn.primary{background:var(--accent);color:#171717;border-color:var(--accent)}.btn.ghost{background:transparent}.btn.small{padding:8px 11px;font-size:13px}.page{display:none}.page.active{display:block}.hero{padding:66px 0 44px;display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}.eyebrow{color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.19em;text-transform:uppercase}.hero h1{font-size:clamp(42px,6vw,72px);line-height:1.02;letter-spacing:-.055em;margin:16px 0}.hero h1 span{color:var(--accent)}.hero p{color:var(--muted);font-size:17px;max-width:520px}.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}.hero-board{position:relative;padding:22px;border:1px solid var(--line);background:linear-gradient(145deg,var(--panel),var(--bg));border-radius:24px;box-shadow:var(--shadow);transform:rotate(1deg)}.mini-board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:8px;overflow:hidden}.mini-board span{display:grid;place-items:center;font-size:clamp(18px,3vw,35px);line-height:1}.mini-board span:nth-child(16n+1),.mini-board span:nth-child(16n+3),.mini-board span:nth-child(16n+5),.mini-board span:nth-child(16n+7),.mini-board span:nth-child(16n+10),.mini-board span:nth-child(16n+12),.mini-board span:nth-child(16n+14),.mini-board span:nth-child(16n+16){background:var(--sq2)}.mini-board span{background:var(--sq1);color:#242424}.mini-board .white{color:#fff;text-shadow:0 1px 3px #333}.mini-board .black{color:#171717}.float-tag{position:absolute;right:-14px;bottom:34px;background:var(--accent);color:#181818;padding:10px 15px;border-radius:12px;font-size:12px;font-weight:800;box-shadow:var(--shadow)}.section-head{display:flex;justify-content:space-between;align-items:end;margin:24px 0 16px}.section-head h2{font-size:24px;margin:0;letter-spacing:-.03em}.section-head p{margin:4px 0 0;color:var(--muted)}.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.feature{padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:16px}.feature .emoji{font-size:24px}.feature h3{margin:12px 0 4px}.feature p{margin:0;color:var(--muted);font-size:14px}.play-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:22px;padding-top:28px}.side-panel,.game-panel,.content-card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:19px}.side-panel h2,.content-card h2{margin:0 0 4px}.muted{color:var(--muted)}.field{display:grid;gap:6px;margin:14px 0}.field label{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.08em}.field input,.field select,.join-input{width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);outline:none}.field input:focus,.field select:focus,.join-input:focus{border-color:var(--accent)}.room-actions{display:grid;gap:9px}.join-row{display:flex;gap:8px}.join-row .btn{white-space:nowrap}.divider{height:1px;background:var(--line);margin:18px 0}.game-panel{min-width:0}.game-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.game-top h2{margin:0;font-size:19px}.status-pill{font-size:12px;padding:6px 10px;border-radius:99px;background:var(--panel2);color:var(--muted)}.game-content{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:18px;align-items:start}.board-wrap{max-width:620px;width:100%;margin:auto}.player-strip{display:flex;justify-content:space-between;align-items:center;padding:8px 2px;color:var(--muted);font-size:13px}.player-strip strong{color:var(--ink)}.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:5px solid var(--panel2);border-radius:5px;overflow:hidden;box-shadow:0 10px 35px #0002;container-type:inline-size}.sq{border:0;border-radius:0;padding:0;min-width:0;min-height:0;position:relative;display:grid;place-items:center;font-size:10cqw;line-height:1;background:var(--sq1);color:#1b1b1b}.sq.dark{background:var(--sq2)}.sq .piece{filter:drop-shadow(0 1px 1px #0005)}.sq.whitepiece{color:#fff;text-shadow:0 1px 3px #222,0 0 2px #222}.sq.blackpiece{color:#171717;text-shadow:0 1px 1px #fff8}.sq.selected{box-shadow:inset 0 0 0 5px #edc85b}.sq.last:after{content:"";position:absolute;inset:0;background:#edc85b55;pointer-events:none}.sq.target:before{content:"";width:23%;aspect-ratio:1;border-radius:50%;background:#172b2480;position:absolute}.sq.capture:before{content:"";position:absolute;inset:4px;border:5px solid #172b2480;border-radius:50%}.sq .coord{position:absolute;font-size:10px;left:4px;top:2px;opacity:.65;font-weight:800}.board-side{display:grid;gap:12px}.clock{background:var(--panel2);padding:13px;border-radius:11px}.clock span{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.1em}.clock strong{font-size:24px;font-variant-numeric:tabular-nums}.move-list{height:230px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;font:13px ui-monospace,monospace}.move-row{display:grid;grid-template-columns:26px 1fr 1fr;padding:4px 2px;border-bottom:1px solid var(--line)}.move-row span:first-child{color:var(--muted)}.game-controls{display:flex;gap:7px;flex-wrap:wrap}.notice{padding:10px 12px;background:var(--panel2);border-radius:9px;color:var(--muted);font-size:13px;min-height:40px}.notice.good{color:var(--good)}.notice.bad{color:var(--danger)}.promo{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0}.promo button{border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--ink);padding:8px 12px}.variants{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}.variant{padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px}.variant .tag{font-size:10px;color:var(--accent);font-weight:800;text-transform:uppercase;letter-spacing:.1em}.variant h3{margin:8px 0 4px}.variant p{margin:0;color:var(--muted);font-size:13px}.variant.locked{opacity:.68}.profile-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat{padding:17px;background:var(--panel2);border-radius:12px}.stat strong{display:block;font-size:25px}.stat span{font-size:12px;color:var(--muted)}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:10px;box-shadow:var(--shadow);z-index:20;display:none}.toast.show{display:block}.footer{border-top:1px solid var(--line);margin-top:60px;padding:22px 0;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:10px}.hidden{display:none!important}
+@media(max-width:850px){.hero{grid-template-columns:1fr;padding-top:42px}.hero-board{max-width:480px;margin:auto;width:100%}.play-layout{grid-template-columns:1fr}.game-content{grid-template-columns:minmax(0,1fr) 190px}.feature-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.app{padding:0 14px 30px}.topbar{height:64px}.nav{display:none}.brand{font-size:15px}.hero{padding:38px 0 24px}.hero h1{font-size:48px}.feature-grid,.variants{grid-template-columns:1fr 1fr}.game-content{grid-template-columns:1fr}.board-side{grid-template-columns:1fr 1fr}.move-list{height:130px}.game-panel,.side-panel{padding:13px}.footer{flex-direction:column}.section-head{align-items:start;flex-direction:column;gap:8px}}
+@media(max-width:390px){.feature-grid,.variants{grid-template-columns:1fr}.board-side{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
-<main>
-  <h1>Room Chess</h1>
-  <section id="lobby">
-    <p>Create a room and send the code to a friend, or enter their code to join.</p>
-    <div class="row"><button id="create">Create room</button></div>
-    <div class="row">
-      <input id="joinCode" maxlength="6" placeholder="Code" aria-label="Room code">
-      <button id="join">Join room</button>
-    </div>
-  </section>
-  <section id="game" hidden>
-    <div class="row"><span id="code"></span><button id="copy">Copy invite link</button></div>
-    <div id="board"></div>
-    <div class="row" id="promo" hidden>Promote to:
-      <button data-p="q">Queen</button><button data-p="r">Rook</button>
-      <button data-p="b">Bishop</button><button data-p="n">Knight</button>
-    </div>
-    <div class="row">
-      <button id="again" hidden disabled>New game</button>
-      <button id="leave">Leave room</button>
-    </div>
-  </section>
-  <p id="status" role="status"></p>
-</main>
+<div class="app">
+<header class="topbar">
+  <div class="brand"><span class="brandmark">♞</span><span>CHECKMATE</span></div>
+  <nav class="nav"><button class="active" data-page="home">Home</button><button data-page="play">Play</button><button data-page="variants">Variants</button><button data-page="puzzles">Puzzles</button></nav>
+  <div class="top-actions"><button class="iconbtn" id="themeToggle" aria-label="Toggle theme">☼</button><button class="btn small" id="profileBtn">Guest profile</button></div>
+</header>
+
+<section class="page active" id="home">
+  <div class="hero">
+    <div><div class="eyebrow">A new move awaits</div><h1>Think ahead.<br><span>Play better.</span></h1><p>Classic chess, friendly matches and new ways to play. Challenge someone with a room code or sharpen your game on the same device.</p><div class="hero-actions"><button class="btn primary" data-go="play">Play chess →</button><button class="btn" data-go="variants">Explore variants</button></div></div>
+    <div class="hero-board"><div class="mini-board" id="miniBoard"></div><div class="float-tag">YOUR NEXT MOVE</div></div>
+  </div>
+  <div class="section-head"><div><h2>Choose how you play</h2><p>Jump into a game or train at your own pace.</p></div></div>
+  <div class="feature-grid">
+    <article class="feature"><div class="emoji">♟️</div><h3>Online rooms</h3><p>Create a private room and invite a friend with a simple six-character code.</p></article>
+    <article class="feature"><div class="emoji">⚔️</div><h3>Local chess</h3><p>Play face-to-face on one device. Pass the device after every move.</p></article>
+    <article class="feature"><div class="emoji">♜</div><h3>Chess variants</h3><p>Discover alternative rules and fresh challenges as the variant collection grows.</p></article>
+  </div>
+  <div class="footer"><span>CHECKMATE · Play your way.</span><span>Built for curious minds.</span></div>
+</section>
+
+<section class="page" id="play">
+  <div class="section-head"><div><div class="eyebrow">Game lobby</div><h2>Start a match</h2><p>Play online with a friend or locally on this device.</p></div><span class="status-pill">STANDARD CHESS</span></div>
+  <div class="play-layout">
+    <aside class="side-panel">
+      <h2>Online room</h2><p class="muted" style="font-size:13px;margin-top:4px">One player creates a room. The other joins with the code.</p>
+      <div class="room-actions"><button class="btn primary" id="create">＋ Create room</button><div class="join-row"><input class="join-input" id="joinCode" maxlength="6" placeholder="ROOM CODE" aria-label="Room code"><button class="btn" id="join">Join</button></div></div>
+      <div class="divider"></div>
+      <h2>Local game</h2><p class="muted" style="font-size:13px">Two players, one board. White moves first.</p><button class="btn" id="localStart" style="width:100%">Start local game</button>
+      <div class="divider"></div>
+      <div class="field"><label for="timeControl">Time control</label><select id="timeControl"><option value="0">Untimed</option><option value="180">Blitz · 3 min</option><option value="300">Blitz · 5 min</option><option value="600">Rapid · 10 min</option></select></div>
+      <div class="notice" id="lobbyStatus" role="status">Ready when you are.</div>
+    </aside>
+    <section class="game-panel">
+      <div class="game-top"><h2 id="gameTitle">Your chessboard</h2><span class="status-pill" id="gameMode">NOT IN A GAME</span></div>
+      <div id="emptyBoard" class="content-card" style="text-align:center;padding:58px 18px"><div style="font-size:50px">♟</div><h2>Make your first move</h2><p class="muted">Create or join an online room, or start a local game.</p><button class="btn primary" id="emptyStart">Start playing</button></div>
+      <div id="activeGame" class="hidden">
+        <div class="game-content">
+          <div class="board-wrap">
+            <div class="player-strip"><strong id="topPlayer">Black</strong><span id="topClock">—</span></div>
+            <div id="board" class="board" role="grid" aria-label="Chess board"></div>
+            <div class="player-strip"><strong id="bottomPlayer">White</strong><span id="bottomClock">—</span></div>
+            <div class="promo hidden" id="promo"><span>Promote:</span><button data-p="q">♛ Queen</button><button data-p="r">♜ Rook</button><button data-p="b">♝ Bishop</button><button data-p="n">♞ Knight</button></div>
+          </div>
+          <aside class="board-side">
+            <div class="clock"><span>Game status</span><strong id="turnStatus" style="font-size:16px">White to move</strong></div>
+            <div><div class="muted" style="font-size:12px;margin-bottom:6px">MOVE HISTORY</div><div class="move-list" id="moves"><span class="muted">Moves will appear here.</span></div></div>
+            <div class="game-controls"><button class="btn small" id="flip">Flip board</button><button class="btn small" id="copy">Copy invite</button><button class="btn small" id="rematch">Rematch</button><button class="btn small" id="leave">Leave</button></div>
+            <div class="notice" id="gameStatus" role="status">Waiting for a game.</div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </div>
+</section>
+
+<section class="page" id="variants">
+  <div class="section-head"><div><div class="eyebrow">Beyond the ordinary</div><h2>Chess variants</h2><p>New rules. New strategies. A different kind of checkmate.</p></div></div>
+  <div class="variants">
+    <article class="variant"><span class="tag">Classic · Available</span><h3>Standard Chess</h3><p>The timeless game. Checkmate your opponent's king.</p></article>
+    <article class="variant locked"><span class="tag">In development</span><h3>Chess960</h3><p>Randomized starting positions. Prepare to improvise.</p></article>
+    <article class="variant locked"><span class="tag">In development</span><h3>Crazyhouse</h3><p>Captured pieces return as pieces you can drop.</p></article>
+    <article class="variant locked"><span class="tag">In development</span><h3>Atomic Chess</h3><p>Captures create explosive changes to the board.</p></article>
+    <article class="variant locked"><span class="tag">In development</span><h3>Three-Check</h3><p>Give your opponent check three times to win.</p></article>
+    <article class="variant locked"><span class="tag">In development</span><h3>King of the Hill</h3><p>Bring your king to the centre four squares.</p></article>
+    <article class="variant locked"><span class="tag">Planned</span><h3>Horde</h3><p>One king against an overwhelming army of pawns.</p></article>
+    <article class="variant locked"><span class="tag">Planned</span><h3>Racing Kings</h3><p>Race your king to the eighth rank.</p></article>
+    <article class="variant locked"><span class="tag">Planned</span><h3>Custom Rules</h3><p>Build a chess experience with your own rule set.</p></article>
+  </div>
+  <div class="footer"><span>More variants are planned.</span><button class="btn small" data-go="play">Play standard chess</button></div>
+</section>
+
+<section class="page" id="puzzles">
+  <div class="section-head"><div><div class="eyebrow">Train your brain</div><h2>Daily tactics</h2><p>Find the winning move in this beginner-friendly position.</p></div></div>
+  <div class="content-card" style="max-width:720px">
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><h2>Mate in one</h2><p class="muted">White to move. Find the checkmate.</p></div><span class="status-pill">PUZZLE 001</span></div>
+    <div style="max-width:470px;margin:18px auto"><div id="puzzleBoard" class="board"></div></div>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn" id="puzzleHint">Hint</button><button class="btn" id="puzzleReset">Reset puzzle</button></div>
+    <div class="notice" id="puzzleStatus" style="margin-top:14px;text-align:center">Find the move that ends the game.</div>
+  </div>
+  <div class="footer"><span>More puzzles coming soon.</span><button class="btn small" data-go="play">Back to play</button></div>
+</section>
+
+<section class="page" id="profile">
+  <div class="section-head"><div><div class="eyebrow">Your chess identity</div><h2>Player profile</h2><p>Your activity on this device.</p></div></div>
+  <div class="content-card" style="max-width:700px">
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:22px"><div class="brandmark" style="width:54px;height:54px;font-size:30px">♞</div><div><h2 id="profileName">Guest player</h2><span class="muted">Local profile · This browser</span></div></div>
+    <div class="profile-grid"><div class="stat"><strong id="gamesPlayed">0</strong><span>Games played here</span></div><div class="stat"><strong id="gamesWon">0</strong><span>Wins recorded</span></div><div class="stat"><strong>—</strong><span>Online rating</span></div></div>
+    <div class="field"><label for="displayName">Display name</label><input id="displayName" maxlength="22" placeholder="Choose a display name"></div><button class="btn primary" id="saveProfile">Save profile</button>
+    <p class="muted" style="font-size:12px;margin-top:14px">This is a local profile stored in your browser, not a cross-device account yet.</p>
+  </div>
+</section>
+<div class="toast" id="toast"></div>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script>
-const $ = id => document.getElementById(id);
-const PREFIX = 'roomchess-v1-';
-const ICON = {p:'♟', n:'♞', b:'♝', r:'♜', q:'♛', k:'♚'};
-let chess, peer, conn, isHost, code, connected = false;
-let selected = null, last = null, pending = null;
-
-const say = text => $('status').textContent = text;
-const myColor = () => isHost ? 'w' : 'b';
-
-function start(host, roomCode) {
-  if (!window.Chess || !window.Peer) return say('Could not load the game libraries. Check your connection and reload.');
-  isHost = host; code = roomCode; chess = new Chess();
-  $('create').disabled = $('join').disabled = true;
-  say('Connecting…');
-  peer = host ? new Peer(PREFIX + code) : new Peer();
-
-  peer.on('open', () => {
-    if (host) { showGame(); if (!connected) say('Waiting for your friend to join.'); }
-    else wire(peer.connect(PREFIX + code, {reliable: true}));
-  });
-  peer.on('connection', c => {
-    if (!isHost) return c.close();
-    if (conn && conn.open) {
-      c.on('open', () => { c.send({t: 'full'}); setTimeout(() => c.close(), 500); });
-      return;
-    }
-    wire(c);
-  });
-  peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => !peer.destroyed && peer.reconnect(), 1000); });
-  peer.on('error', e => {
-    if (e.type === 'unavailable-id') return reset('That code is taken. Create a room again.');
-    if (e.type === 'peer-unavailable') return reset('No room with that code. Check it and try again.');
-    if (!connected && !(isHost && peer.open)) reset('Connection failed (' + e.type + '). Try again.');
-  });
+'use strict';
+const $=id=>document.getElementById(id), PREFIX='checkmate-v1-', ICON={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚',P:'♙',N:'♘',B:'♗',R:'♖',Q:'♕',K:'♔'};
+let chess=null,peer=null,conn=null,isHost=false,roomCode='',connected=false,mode='none',selected=null,lastMove=null,pending=null,flipped=false,gameEnded=false;
+let localPly=0;
+const say=(id,msg,kind='')=>{const el=$(id);el.textContent=msg;el.className='notice '+kind};
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
+function showPage(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'})}
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>showPage(b.dataset.go));
+$('themeToggle').onclick=()=>{const next=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=next;localStorage.setItem('checkmate-theme',next)};
+document.documentElement.dataset.theme=localStorage.getItem('checkmate-theme')||'dark';
+$('profileBtn').onclick=()=>showPage('profile');
+function loadProfile(){const p=JSON.parse(localStorage.getItem('checkmate-profile')||'{}');$('profileName').textContent=p.name||'Guest player';$('profileBtn').textContent=p.name||'Guest profile';$('displayName').value=p.name||'';$('gamesPlayed').textContent=p.played||0;$('gamesWon').textContent=p.won||0}
+$('saveProfile').onclick=()=>{const old=JSON.parse(localStorage.getItem('checkmate-profile')||'{}');const p={...old,name:$('displayName').value.trim()||'Guest player'};localStorage.setItem('checkmate-profile',JSON.stringify(p));loadProfile();toast('Profile saved on this device')};loadProfile();
+const startPieces=['♜','♞','♝','♛','♚','♝','♞','♜','♟','♟','♟','♟','♟','♟','♟','♟','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','♙','♙','♙','♙','♙','♙','♙','♙','♖','♘','♗','♕','♔','♗','♘','♖'];
+function fillMini(){const m=$('miniBoard');m.innerHTML='';startPieces.forEach((p,i)=>{const s=document.createElement('span');s.textContent=p;s.className=i<16?'black':i>=48?'white':'';m.append(s)})}fillMini();
+function enterGame(title,gameMode){$('emptyBoard').classList.add('hidden');$('activeGame').classList.remove('hidden');$('gameTitle').textContent=title;$('gameMode').textContent=gameMode;render()}
+function resetBoardUI(){selected=null;pending=null;$('promo').classList.add('hidden')}
+function startLocal(){cleanupPeer();mode='local';chess=new Chess();roomCode='';connected=true;isHost=true;lastMove=null;gameEnded=false;flipped=false;localPly=0;enterGame('Local game','LOCAL TWO-PLAYER');say('gameStatus','White to move. Pass the device after each turn.');say('lobbyStatus','Local game started.');}
+function startOnline(host,code){if(!window.Chess||!window.Peer)return say('lobbyStatus','Chess or PeerJS library failed to load. Check your connection.','bad');cleanupPeer();mode='online';isHost=host;roomCode=code;chess=new Chess();connected=false;lastMove=null;gameEnded=false;flipped=!host;resetBoardUI();$('create').disabled=$('join').disabled=true;say('lobbyStatus','Connecting to PeerJS…');peer=host?new Peer(PREFIX+code):new Peer();
+peer.on('open',()=>{if(host){enterGame('Online room','ROOM '+code);say('gameStatus','Room created. Waiting for your opponent.');}else conn=peer.connect(PREFIX+code,{reliable:true})});
+peer.on('connection',c=>{if(!isHost)return c.close();if(conn&&conn.open){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),400)});return}wire(c)});
+peer.on('disconnected',()=>{if(peer&&!peer.destroyed)setTimeout(()=>peer&&!peer.destroyed&&peer.reconnect(),1000)});
+peer.on('error',e=>{if(e.type==='unavailable-id')return resetOnline('That room code is already in use. Create another.');if(e.type==='peer-unavailable')return resetOnline('No active room found. Check the code.');if(!connected&&!(isHost&&peer.open))resetOnline('Connection error: '+e.type+'. Try again.')});
+if(!host)peer.on('open',()=>{if(!conn)wire(peer.connect(PREFIX+code,{reliable:true}))});
 }
-
-function wire(c) {
-  conn = c;
-  c.on('open', () => {
-    connected = true;
-    if (isHost) sync(); else showGame();
-  });
-  c.on('data', msg => {
-    if (c !== conn || !msg) return;
-    if (isHost && msg.t === 'move') applyMove(msg.move);
-    if (!isHost && msg.t === 'full') reset('That room already has two players.');
-    if (!isHost && msg.t === 'state') {
-      chess.reset();
-      if (msg.pgn) chess.load_pgn(msg.pgn);
-      last = msg.last; selected = pending = null;
-      $('promo').hidden = true;
-      render();
-    }
-  });
-  c.on('close', () => {
-    if (c !== conn) return;
-    connected = false; conn = null; selected = pending = null;
-    $('promo').hidden = true;
-    render();
-    say(isHost ? 'Your friend disconnected. They can rejoin with the same code.'
-               : 'Lost the host. Leave the room, then join again.');
-  });
-}
-
-// The host owns the game: it checks every move and sends the result back.
-function applyMove(move) {
-  const done = chess.move(move);
-  if (!done) return sync();
-  last = [done.from, done.to];
-  sync();
-}
-function sync() {
-  if (conn && conn.open) conn.send({t: 'state', pgn: chess.pgn(), last});
-  selected = null;
-  render();
-}
-function submit(move) {
-  selected = pending = null;
-  $('promo').hidden = true;
-  if (isHost) applyMove(move);
-  else { conn.send({t: 'move', move}); render(); }
-}
-
-function clickSquare(sq) {
-  if (!connected || chess.game_over() || chess.turn() !== myColor()) return;
-  const move = selected && chess.moves({square: selected, verbose: true}).find(m => m.to === sq);
-  if (move) {
-    if (move.flags.includes('p')) {
-      pending = {from: selected, to: sq};
-      $('promo').hidden = false;
-      return;
-    }
-    return submit({from: selected, to: sq});
-  }
-  const piece = chess.get(sq);
-  selected = piece && piece.color === myColor() ? sq : null;
-  pending = null; $('promo').hidden = true;
-  render();
-}
-
-function render() {
-  const targets = selected ? chess.moves({square: selected, verbose: true}).map(m => m.to) : [];
-  const files = 'abcdefgh'.split(''), ranks = [8,7,6,5,4,3,2,1];
-  if (!isHost) { files.reverse(); ranks.reverse(); }
-  $('board').replaceChildren(...ranks.flatMap(r => files.map(f => {
-    const sq = f + r, piece = chess.get(sq), el = document.createElement('button');
-    el.className = 'sq';
-    if ((f.charCodeAt(0) + r) % 2 === 1) el.classList.add('d');
-    if (last && last.includes(sq)) el.classList.add('last');
-    if (sq === selected) el.classList.add('sel');
-    if (targets.includes(sq)) el.classList.add('can');
-    if (piece) {
-      el.classList.add(piece.color);
-      el.textContent = ICON[piece.type] + '\uFE0E';
-    }
-    el.setAttribute('aria-label', sq + (piece ? ' ' + piece.color + piece.type : ''));
-    el.onclick = () => clickSquare(sq);
-    return el;
-  })));
-  $('again').disabled = !(connected && chess.game_over());
-  if (!connected) return;
-  const you = isHost ? 'You are White. ' : 'You are Black. ';
-  if (chess.in_checkmate()) say(chess.turn() === myColor() ? 'Checkmate. You lost.' : 'Checkmate. You won!');
-  else if (chess.in_stalemate()) say('Draw by stalemate.');
-  else if (chess.in_draw() || chess.in_threefold_repetition()) say('The game is a draw.');
-  else say(you + (chess.turn() === myColor() ? 'Your move.' : 'Their move.') + (chess.in_check() ? ' Check!' : ''));
-}
-
-function showGame() {
-  $('lobby').hidden = true; $('game').hidden = false;
-  $('again').hidden = !isHost;
-  $('code').textContent = code;
-  render();
-}
-function reset(message) {
-  const old = peer;
-  peer = null; conn = null; connected = false; selected = pending = last = null;
-  if (old) old.destroy();
-  $('lobby').hidden = false; $('game').hidden = true; $('promo').hidden = true;
-  $('create').disabled = $('join').disabled = false;
-  say(message);
-}
-
-$('create').onclick = () => {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const bytes = crypto.getRandomValues(new Uint8Array(6));
-  start(true, [...bytes].map(b => chars[b % 32]).join(''));
-};
-$('join').onclick = () => {
-  const value = $('joinCode').value.trim().toUpperCase();
-  if (value.length !== 6) return say('Enter the 6-character room code.');
-  start(false, value);
-};
-$('joinCode').onkeydown = e => { if (e.key === 'Enter' && !$('join').disabled) $('join').click(); };
-$('copy').onclick = () => {
-  const link = location.origin + location.pathname + '?room=' + code;
-  navigator.clipboard.writeText(link).then(() => say('Invite link copied.'), () => say(link));
-};
-$('again').onclick = () => { chess.reset(); last = null; sync(); };
-$('leave').onclick = () => { if (conn) conn.close(); reset('You left the room.'); };
-$('promo').onclick = e => {
-  if (e.target.dataset.p && pending) submit({...pending, promotion: e.target.dataset.p});
-};
-addEventListener('pagehide', () => { if (peer) peer.destroy(); });
-
-const invited = new URLSearchParams(location.search).get('room');
-if (invited) { $('joinCode').value = invited; say('Press Join room to start.'); }
+function wire(c){conn=c;c.on('open',()=>{connected=true;if(isHost)sync();else{enterGame('Online room','ROOM '+roomCode);say('gameStatus','Connected. You are Black.')}});c.on('data',msg=>{if(c!==conn||!msg)return;if(isHost&&msg.t==='move')applyMove(msg.move);if(!isHost&&msg.t==='full')resetOnline('That room already has two players.');if(!isHost&&msg.t==='state'){chess.reset();if(msg.pgn)chess.load_pgn(msg.pgn);lastMove=msg.last;gameEnded=chess.game_over();resetBoardUI();render()}});c.on('close',()=>{if(c!==conn)return;connected=false;conn=null;render();say('gameStatus',isHost?'Opponent disconnected. They can rejoin with the same code.':'Connection to the host was lost. Leave and rejoin.','bad')})}
+function applyMove(move){const done=chess.move(move);if(!done)return sync();lastMove=[done.from,done.to];gameEnded=chess.game_over();sync()}
+function sync(){if(conn&&conn.open)conn.send({t:'state',pgn:chess.pgn(),last:lastMove});selected=null;render()}
+function submit(move){selected=pending=null;$('promo').classList.add('hidden');if(mode==='local'){const done=chess.move(move);if(done){lastMove=[done.from,done.to];gameEnded=chess.game_over();localPly++;render();recordFinished()}}else if(isHost)applyMove(move);else if(conn&&conn.open){conn.send({t:'move',move});render()}}
+function clickSquare(sq){if(!chess||gameEnded||(mode==='online'&&(!connected||chess.turn()!==(isHost?'w':'b'))))return;const move=selected&&chess.moves({square:selected,verbose:true}).find(m=>m.to===sq);if(move){if(move.flags.includes('p')){pending={from:selected,to:sq};$('promo').classList.remove('hidden');return}return submit({from:selected,to:sq})}const piece=chess.get(sq);selected=piece&&((mode==='local')||piece.color===(isHost?'w':'b'))?sq:null;pending=null;$('promo').classList.add('hidden');render()}
+function render(){if(!chess)return;const targets=selected?chess.moves({square:selected,verbose:true}).map(m=>m.to):[],files='abcdefgh'.split(''),ranks=[8,7,6,5,4,3,2,1];if(flipped){files.reverse();ranks.reverse()}$('board').replaceChildren(...ranks.flatMap(r=>files.map(f=>{const sq=f+r,piece=chess.get(sq),el=document.createElement('button');el.className='sq';if((f.charCodeAt(0)+r)%2===1)el.classList.add('dark');if(lastMove&&lastMove.includes(sq))el.classList.add('last');if(sq===selected)el.classList.add('selected');if(targets.includes(sq))el.classList.add(piece?'capture':'target');if(piece){el.classList.add(piece.color==='w'?'whitepiece':'blackpiece');const span=document.createElement('span');span.className='piece';span.textContent=ICON[piece.color==='w'?piece.type.toUpperCase():piece.type];el.append(span)}if(f==='a') {const co=document.createElement('span');co.className='coord';co.textContent=r;el.append(co)}el.setAttribute('aria-label',sq+(piece?' '+piece.color+piece.type:''));el.onclick=()=>clickSquare(sq);return el})));const hist=chess.history();let rows='';for(let i=0;i<hist.length;i+=2)rows+='<div class="move-row"><span>'+(Math.floor(i/2)+1)+'.</span><span>'+hist[i]+'</span><span>'+(hist[i+1]||'')+'</span></div>';$('moves').innerHTML=rows||'<span class="muted">Moves will appear here.</span>';$('moves').scrollTop=$('moves').scrollHeight;$('topPlayer').textContent=flipped?'You · Black':'Black';$('bottomPlayer').textContent=flipped?'White':'You · White';$('topClock').textContent=$('bottomClock').textContent='—';$('turnStatus').textContent=chess.game_over()?'Game finished':(chess.turn()==='w'?'White':'Black')+' to move';if(chess.in_checkmate())say('gameStatus','Checkmate — '+(chess.turn()==='w'?'Black':'White')+' wins.','good');else if(chess.in_stalemate())say('gameStatus','Draw by stalemate.');else if(chess.in_draw()||chess.in_threefold_repetition())say('gameStatus','The game is a draw.');else if(mode==='local')say('gameStatus',(chess.turn()==='w'?'White':'Black')+' to move.');else if(connected)say('gameStatus',(chess.turn()===(isHost?'w':'b')?'Your move.':'Opponent to move.')+(chess.in_check()?' Check!':''))}
+function recordFinished(){if(!chess.game_over())return;const p=JSON.parse(localStorage.getItem('checkmate-profile')||'{}');p.played=(p.played||0)+1;if(chess.in_checkmate()&&((chess.turn()==='b'&&localPly%2===1)||(chess.turn()==='w'&&localPly%2===0)))p.won=(p.won||0)+1;localStorage.setItem('checkmate-profile',JSON.stringify(p));loadProfile()}
+function cleanupPeer(){if(peer){peer.destroy();peer=null}conn=null;connected=false}
+function resetOnline(message){cleanupPeer();mode='none';chess=null;$('create').disabled=$('join').disabled=false;$('activeGame').classList.add('hidden');$('emptyBoard').classList.remove('hidden');say('lobbyStatus',message,'bad')}
+function leaveGame(){if(conn)conn.close();cleanupPeer();mode='none';chess=null;roomCode='';$('activeGame').classList.add('hidden');$('emptyBoard').classList.remove('hidden');$('promo').classList.add('hidden');$('create').disabled=$('join').disabled=false;say('lobbyStatus','You left the game.')}
+function randomCode(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',bytes=crypto.getRandomValues(new Uint8Array(6));return [...bytes].map(b=>chars[b%chars.length]).join('')}
+$('create').onclick=()=>startOnline(true,randomCode());
+$('join').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{6}$/.test(c))return say('lobbyStatus','Enter a valid six-character room code.','bad');startOnline(false,c)};
+$('joinCode').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
+$('localStart').onclick=$('emptyStart').onclick=()=>startLocal();
+$('copy').onclick=()=>{if(!roomCode)return toast('This is a local game');const link=location.origin+location.pathname+'?room='+roomCode;navigator.clipboard.writeText(link).then(()=>toast('Invite link copied'),()=>toast(link))};
+$('flip').onclick=()=>{flipped=!flipped;render()};
+$('leave').onclick=leaveGame;
+$('rematch').onclick=()=>{if(!chess)return;if(mode==='online'&&!isHost)return toast('The room host starts the rematch');chess.reset();lastMove=null;gameEnded=false;if(mode==='online')sync();else render()};
+$('promo').onclick=e=>{if(e.target.dataset.p&&pending)submit({...pending,promotion:e.target.dataset.p})};
+addEventListener('pagehide',()=>{if(peer)peer.destroy()});
+const invite=new URLSearchParams(location.search).get('room');if(invite){$('joinCode').value=invite.toUpperCase();showPage('play');say('lobbyStatus','Invite detected. Press Join to connect.')}
+const puzzleFen='6k1/5ppp/8/8/8/8/5PPP/5RK1 w - - 0 1';let puzzle=new Chess(puzzleFen);function renderPuzzle(){const b=$('puzzleBoard');const files='abcdefgh',ranks=[8,7,6,5,4,3,2,1];b.replaceChildren(...ranks.flatMap(r=>[...files].map((f)=>{const sq=f+r,p=puzzle.get(sq),el=document.createElement('button');el.className='sq';if((f.charCodeAt(0)+r)%2===1)el.classList.add('dark');if(p){el.textContent=ICON[p.color==='w'?p.type.toUpperCase():p.type];el.classList.add(p.color==='w'?'whitepiece':'blackpiece')}return el})))}
+renderPuzzle();$('puzzleHint').onclick=()=>say('puzzleStatus','Look for a rook move that gives checkmate.');$('puzzleReset').onclick=()=>{puzzle=new Chess(puzzleFen);renderPuzzle();say('puzzleStatus','Find the move that ends the game.')};
+$('timeControl').onchange=()=>toast('Time controls are planned for the next gameplay update.');
 </script>
 </body>
 </html>
