@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Room Chess</title>
+<style>
+  :root{--bg:#e9eef0;--ink:#17323a;--light:#dfe8e6;--dark:#4f7f7a;--mark:#f2c14e;--panel:#fff;color-scheme:light}
+  @media (prefers-color-scheme:dark){:root{--bg:#10242a;--ink:#e4eff0;--panel:#1a343c;color-scheme:dark}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+  main{max-width:520px;margin:auto;padding:20px 14px}
+  h1{font:700 2rem Georgia,serif;margin:0 0 12px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  button,input{font:inherit;padding:9px 14px;border-radius:6px;border:2px solid var(--dark);background:var(--panel);color:var(--ink)}
+  button{cursor:pointer}
+  button:disabled{opacity:.5;cursor:default}
+  input{width:10ch;flex:1;text-transform:uppercase;letter-spacing:.15em}
+  #code{font:700 1.5rem ui-monospace,monospace;letter-spacing:.2em;align-self:center}
+  #board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:4px solid var(--ink);container-type:inline-size}
+  .sq{padding:0;border:0;border-radius:0;background:var(--light);font-size:10cqw;line-height:1;min-width:0;min-height:0;overflow:hidden}
+  .sq.d{background:var(--dark)}
+  .sq.last{box-shadow:inset 0 0 0 100px #f2c14e66}
+  .sq.sel{box-shadow:inset 0 0 0 4px var(--mark)}
+  .sq.can{background-image:radial-gradient(circle,#f2c14e 22%,transparent 24%)}
+  .w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 1px #000}
+  .b{color:#111;text-shadow:0 0 2px #fff8}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Room Chess</h1>
+  <section id="lobby">
+    <p>Create a room and send the code to a friend, or enter their code to join.</p>
+    <div class="row"><button id="create">Create room</button></div>
+    <div class="row">
+      <input id="joinCode" maxlength="6" placeholder="Code" aria-label="Room code">
+      <button id="join">Join room</button>
+    </div>
+  </section>
+  <section id="game" hidden>
+    <div class="row"><span id="code"></span><button id="copy">Copy invite link</button></div>
+    <div id="board"></div>
+    <div class="row" id="promo" hidden>Promote to:
+      <button data-p="q">Queen</button><button data-p="r">Rook</button>
+      <button data-p="b">Bishop</button><button data-p="n">Knight</button>
+    </div>
+    <div class="row">
+      <button id="again" hidden disabled>New game</button>
+      <button id="leave">Leave room</button>
+    </div>
+  </section>
+  <p id="status" role="status"></p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const PREFIX = 'roomchess-v1-';
+const ICON = {p:'♟', n:'♞', b:'♝', r:'♜', q:'♛', k:'♚'};
+let chess, peer, conn, isHost, code, connected = false;
+let selected = null, last = null, pending = null;
+
+const say = text => $('status').textContent = text;
+const myColor = () => isHost ? 'w' : 'b';
+
+function start(host, roomCode) {
+  if (!window.Chess || !window.Peer) return say('Could not load the game libraries. Check your connection and reload.');
+  isHost = host; code = roomCode; chess = new Chess();
+  $('create').disabled = $('join').disabled = true;
+  say('Connecting…');
+  peer = host ? new Peer(PREFIX + code) : new Peer();
+
+  peer.on('open', () => {
+    if (host) { showGame(); if (!connected) say('Waiting for your friend to join.'); }
+    else wire(peer.connect(PREFIX + code, {reliable: true}));
+  });
+  peer.on('connection', c => {
+    if (!isHost) return c.close();
+    if (conn && conn.open) {
+      c.on('open', () => { c.send({t: 'full'}); setTimeout(() => c.close(), 500); });
+      return;
+    }
+    wire(c);
+  });
+  peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => !peer.destroyed && peer.reconnect(), 1000); });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') return reset('That code is taken. Create a room again.');
+    if (e.type === 'peer-unavailable') return reset('No room with that code. Check it and try again.');
+    if (!connected && !(isHost && peer.open)) reset('Connection failed (' + e.type + '). Try again.');
+  });
+}
+
+function wire(c) {
+  conn = c;
+  c.on('open', () => {
+    connected = true;
+    if (isHost) sync(); else showGame();
+  });
+  c.on('data', msg => {
+    if (c !== conn || !msg) return;
+    if (isHost && msg.t === 'move') applyMove(msg.move);
+    if (!isHost && msg.t === 'full') reset('That room already has two players.');
+    if (!isHost && msg.t === 'state') {
+      chess.reset();
+      if (msg.pgn) chess.load_pgn(msg.pgn);
+      last = msg.last; selected = pending = null;
+      $('promo').hidden = true;
+      render();
+    }
+  });
+  c.on('close', () => {
+    if (c !== conn) return;
+    connected = false; conn = null; selected = pending = null;
+    $('promo').hidden = true;
+    render();
+    say(isHost ? 'Your friend disconnected. They can rejoin with the same code.'
+               : 'Lost the host. Leave the room, then join again.');
+  });
+}
+
+// The host owns the game: it checks every move and sends the result back.
+function applyMove(move) {
+  const done = chess.move(move);
+  if (!done) return sync();
+  last = [done.from, done.to];
+  sync();
+}
+function sync() {
+  if (conn && conn.open) conn.send({t: 'state', pgn: chess.pgn(), last});
+  selected = null;
+  render();
+}
+function submit(move) {
+  selected = pending = null;
+  $('promo').hidden = true;
+  if (isHost) applyMove(move);
+  else { conn.send({t: 'move', move}); render(); }
+}
+
+function clickSquare(sq) {
+  if (!connected || chess.game_over() || chess.turn() !== myColor()) return;
+  const move = selected && chess.moves({square: selected, verbose: true}).find(m => m.to === sq);
+  if (move) {
+    if (move.flags.includes('p')) {
+      pending = {from: selected, to: sq};
+      $('promo').hidden = false;
+      return;
+    }
+    return submit({from: selected, to: sq});
+  }
+  const piece = chess.get(sq);
+  selected = piece && piece.color === myColor() ? sq : null;
+  pending = null; $('promo').hidden = true;
+  render();
+}
+
+function render() {
+  const targets = selected ? chess.moves({square: selected, verbose: true}).map(m => m.to) : [];
+  const files = 'abcdefgh'.split(''), ranks = [8,7,6,5,4,3,2,1];
+  if (!isHost) { files.reverse(); ranks.reverse(); }
+  $('board').replaceChildren(...ranks.flatMap(r => files.map(f => {
+    const sq = f + r, piece = chess.get(sq), el = document.createElement('button');
+    el.className = 'sq';
+    if ((f.charCodeAt(0) + r) % 2 === 1) el.classList.add('d');
+    if (last && last.includes(sq)) el.classList.add('last');
+    if (sq === selected) el.classList.add('sel');
+    if (targets.includes(sq)) el.classList.add('can');
+    if (piece) {
+      el.classList.add(piece.color);
+      el.textContent = ICON[piece.type] + '\uFE0E';
+    }
+    el.setAttribute('aria-label', sq + (piece ? ' ' + piece.color + piece.type : ''));
+    el.onclick = () => clickSquare(sq);
+    return el;
+  })));
+  $('again').disabled = !(connected && chess.game_over());
+  if (!connected) return;
+  const you = isHost ? 'You are White. ' : 'You are Black. ';
+  if (chess.in_checkmate()) say(chess.turn() === myColor() ? 'Checkmate. You lost.' : 'Checkmate. You won!');
+  else if (chess.in_stalemate()) say('Draw by stalemate.');
+  else if (chess.in_draw() || chess.in_threefold_repetition()) say('The game is a draw.');
+  else say(you + (chess.turn() === myColor() ? 'Your move.' : 'Their move.') + (chess.in_check() ? ' Check!' : ''));
+}
+
+function showGame() {
+  $('lobby').hidden = true; $('game').hidden = false;
+  $('again').hidden = !isHost;
+  $('code').textContent = code;
+  render();
+}
+function reset(message) {
+  const old = peer;
+  peer = null; conn = null; connected = false; selected = pending = last = null;
+  if (old) old.destroy();
+  $('lobby').hidden = false; $('game').hidden = true; $('promo').hidden = true;
+  $('create').disabled = $('join').disabled = false;
+  say(message);
+}
+
+$('create').onclick = () => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  start(true, [...bytes].map(b => chars[b % 32]).join(''));
+};
+$('join').onclick = () => {
+  const value = $('joinCode').value.trim().toUpperCase();
+  if (value.length !== 6) return say('Enter the 6-character room code.');
+  start(false, value);
+};
+$('joinCode').onkeydown = e => { if (e.key === 'Enter' && !$('join').disabled) $('join').click(); };
+$('copy').onclick = () => {
+  const link = location.origin + location.pathname + '?room=' + code;
+  navigator.clipboard.writeText(link).then(() => say('Invite link copied.'), () => say(link));
+};
+$('again').onclick = () => { chess.reset(); last = null; sync(); };
+$('leave').onclick = () => { if (conn) conn.close(); reset('You left the room.'); };
+$('promo').onclick = e => {
+  if (e.target.dataset.p && pending) submit({...pending, promotion: e.target.dataset.p});
+};
+addEventListener('pagehide', () => { if (peer) peer.destroy(); });
+
+const invited = new URLSearchParams(location.search).get('room');
+if (invited) { $('joinCode').value = invited; say('Press Join room to start.'); }
+</script>
+</body>
+</html>
