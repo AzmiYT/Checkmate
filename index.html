@@ -220,7 +220,7 @@ function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show')
 function showPage(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'})}
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>showPage(b.dataset.go));
-function chooseVariant(v){const select=$('variantSelect');if(!select||![...select.options].some(o=>o.value===v))return toast('That variant is not available');select.value=v;showPage('play');say('lobbyStatus',variantLabel()+' selected. Start a local game to play. Online rooms and the computer currently support Standard Chess only.')}
+function chooseVariant(v){const select=$('variantSelect');if(!select||![...select.options].some(o=>o.value===v))return toast('That variant is not available');select.value=v;showPage('play');say('lobbyStatus',variantLabel()+' selected. You can play locally or create/join an online room. The computer currently supports Standard Chess only.')}
 document.querySelectorAll('[data-variant]').forEach(card=>{const choose=()=>chooseVariant(card.dataset.variant);card.addEventListener('click',choose);card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}})});
 
 $('themeToggle').onclick=()=>{const next=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=next;localStorage.setItem('checkmate-theme',next)};
