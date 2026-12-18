@@ -195,7 +195,7 @@ function getEngine(){
   let worker=null,job=null,ready=false,failed=false,bootTimer=null,configured=false;
   const status=t=>{const el=$('engineNote');if(el)el.textContent=t};
   const fail=e=>{failed=true;status((family==='stockfish'?'Stockfish 19 Full':'Fairy-Stockfish')+' failed: '+(e?.message||e||'unknown error'));aiBusy=false};
-  const adapter={postMessage(data){
+  const adapter={terminate(){try{worker?.terminate()}catch(e){}clearTimeout(bootTimer)},postMessage(data){
     if(!data||!data.fen||failed)return;
     job=data;
     const send=()=>{if(!worker||!ready||failed)return;worker.postMessage('stop');worker.postMessage('ucinewgame');
@@ -209,13 +209,18 @@ function getEngine(){
   engineWorker=adapter;
   (async()=>{
     const base=family==='stockfish'?'https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/stockfish-19-single':'https://cdn.jsdelivr.net/npm/fairy-stockfish-nnue.wasm@1.1.12/stockfish';
-    const jsUrl=base+'.js',wasmUrl=base+'.wasm';
+    const jsUrl=family==='stockfish'?base+'.js':'https://cdn.jsdelivr.net/npm/fairy-stockfish-nnue.wasm@1.1.12/stockfish.min.js';
     try{
       status(family==='stockfish'?'Loading Stockfish 19 Full WASM…':'Loading Fairy-Stockfish variant engine…');
-      const response=await fetch(jsUrl,{mode:'cors',cache:'force-cache'});if(!response.ok)throw new Error('Engine loader HTTP '+response.status);
-      let source=await response.text();if(source.length<15000)throw new Error('Engine loader response was incomplete');
-      source=source.replaceAll(family==='stockfish'?'stockfish-19-single.wasm':'stockfish.wasm',wasmUrl);
-      worker=new Worker(URL.createObjectURL(new Blob([source],{type:'text/javascript'})));
+      if(family==='stockfish'){
+        const response=await fetch(jsUrl,{mode:'cors',cache:'force-cache'});if(!response.ok)throw new Error('Engine loader HTTP '+response.status);
+        let source=await response.text();if(source.length<15000)throw new Error('Engine loader response was incomplete');
+        source=source.replaceAll('stockfish-19-single.wasm',base+'.wasm');
+        worker=new Worker(URL.createObjectURL(new Blob([source],{type:'text/javascript'})));
+      }else{
+        const bootstrap="importScripts('"+jsUrl+"');\\nlet engine=null;\\nconst queue=[];\\nStockfish({locateFile:(file)=>'https://cdn.jsdelivr.net/npm/fairy-stockfish-nnue.wasm@1.1.12/'+file}).then(e=>{engine=e;engine.addMessageListener(line=>postMessage(line));queue.splice(0).forEach(line=>engine.postMessage(line));onmessage=ev=>engine.postMessage(ev.data)}).catch(err=>postMessage('info string Fairy-Stockfish load error: '+err));\\nonmessage=ev=>{if(engine)engine.postMessage(ev.data);else queue.push(ev.data)};";
+        worker=new Worker(URL.createObjectURL(new Blob([bootstrap],{type:'text/javascript'})));
+      }
       worker.onmessage=e=>{
         const line=String(e.data??'').trim();if(!line)return;
         if(line.includes('uciok')){clearTimeout(bootTimer);if(family==='fairy')worker.postMessage('setoption name Threads value 1');worker.postMessage('isready');return}
