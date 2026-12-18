@@ -205,7 +205,7 @@ function getEngine(){
   if(engineWorker&&engineFamily===family)return engineWorker;
   if(engineWorker?.terminate)try{engineWorker.terminate()}catch(e){}
   engineWorker=null;engineFamily=family;
-  let worker=null,job=null,ready=false,failed=false,bootTimer=null,configured=false;
+  let worker=null,job=null,ready=false,failed=false,bootTimer=null;
   const status=t=>{const el=$('engineNote');if(el)el.textContent=t};
   const fail=e=>{failed=true;status((family==='stockfish'?'Stockfish 19 Full':'Fairy-Stockfish')+' failed: '+(e?.message||e||'unknown error'));aiBusy=false};
   const adapter={terminate(){try{worker?.terminate()}catch(e){}clearTimeout(bootTimer)},postMessage(data){
@@ -222,7 +222,7 @@ function getEngine(){
   engineWorker=adapter;
   (async()=>{
     const base=family==='stockfish'?'https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/stockfish-19-single':'https://cdn.jsdelivr.net/npm/fairy-stockfish-nnue.wasm@1.1.12/stockfish';
-    const jsUrl=family==='stockfish'?base+'.js':'https://cdn.jsdelivr.net/npm/fairy-stockfish-nnue.wasm@1.1.12/stockfish.min.js';
+    const jsUrl=family==='stockfish'?base+'.js':'https://cdn.jsdelivr.net/npm/fairy-stockfish-nnue.wasm@1.1.12/stockfish.js';
     try{
       status(family==='stockfish'?'Loading Stockfish 19 Full WASM…':'Loading Fairy-Stockfish variant engine…');
       if(family==='stockfish'){
