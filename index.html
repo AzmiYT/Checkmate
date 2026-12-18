@@ -208,7 +208,7 @@ function getEngine(){
   engineWorker=null;engineFamily=family;
   let worker=null,job=null,ready=false,failed=false,bootTimer=null;
   const status=t=>{const el=$('engineNote');if(el)el.textContent=t};
-  const fail=e=>{failed=true;status((family==='stockfish'?'Stockfish 19 Full':'Fairy-Stockfish')+' failed: '+(e?.message||e||'unknown error'));aiBusy=false};
+  const fail=e=>{failed=true;status((family==='stockfish'?'Stockfish 19 Full':'Fairy-Stockfish')+' failed: '+(e?.message||e||'unknown error'));aiBusy=false;if(reviewEngineResolve){const done=reviewEngineResolve;reviewEngineResolve=null;reviewEngineQueue=[];done([])}};
   const adapter={terminate(){try{worker?.terminate()}catch(e){}clearTimeout(bootTimer)},postMessage(data){
     if(!data||!data.fen||failed)return;
     job=data;
@@ -278,7 +278,7 @@ let reviewPositions=[],reviewRunning=false;
 function reviewSnapshot(){reviewPositions.push({fen:variantSituation.fen,ply:localPly,pgn:variantPgn.slice()})}
 let reviewEngineQueue=[],reviewEngineResults=[],reviewEngineResolve=null;
 function reviewEngineStep(score,depth){reviewEngineResults.push({score,depth});reviewEngineQueue.shift();if(reviewEngineQueue.length){getEngine().postMessage({mode:'review',fen:reviewEngineQueue[0].fen,depth:12});return}const done=reviewEngineResolve;reviewEngineResolve=null;if(done)done(reviewEngineResults.slice())}
-function runReviewEngine(positions){return new Promise(resolve=>{reviewEngineQueue=positions.map(x=>({fen:x.fen,ply:x.ply}));reviewEngineResults=[];reviewEngineResolve=resolve;if(!reviewEngineQueue.length)return resolve([]);getEngine().postMessage({mode:'review',fen:reviewEngineQueue[0].fen,depth:12})})}
+function runReviewEngine(positions){return new Promise(resolve=>{reviewEngineQueue=positions.map(x=>({fen:x.fen,ply:x.ply}));reviewEngineResults=[];let settled=false;const finish=result=>{if(settled)return;settled=true;clearTimeout(timer);reviewEngineResolve=null;reviewEngineQueue=[];resolve(result)};reviewEngineResolve=finish;const timer=setTimeout(()=>finish([]),120000);if(!reviewEngineQueue.length)return finish([]);getEngine().postMessage({mode:'review',fen:reviewEngineQueue[0].fen,depth:12})})}
 async function gameOverview(){
   if(reviewRunning)return;if(!reviewPositions.length)return toast('Start a game before opening its review.');
   const box=$('gameOverview'),btn=$('overviewBtn');box.classList.remove('hidden');box.textContent='Analysing the game position by position…';btn.disabled=true;reviewRunning=true;
